@@ -9,6 +9,9 @@ export const google = () => createGoogleGenerativeAI({ apiKey: process.env.GEMIN
 /** Weitere Modelle als Ausweichweg, wenn eines kein freies Kontingent (mehr) hat. */
 export const geminiModels = () => [...new Set([process.env.GEMINI_MODEL || "gemini-4-hydrogen", "gemini-3.5-flash", "gemini-3.5-flash-lite"])];
 
+/** Googles Gratisstufe gibt für die Websuche kein Kontingent; ohne ausdrückliches Einschalten bleibt sie aus. */
+export const researchEnabled = () => Boolean(process.env.GEMINI_API_KEY) && process.env.GEMINI_RESEARCH === "1";
+
 export const researchInput = z.object({
   country: z.string().max(500), denomination: z.string().min(1).max(500), currency: z.string().max(500),
   year: z.number().int().nullable(), mintMark: z.string().max(500), material: z.string().max(500),

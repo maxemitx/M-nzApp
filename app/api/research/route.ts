@@ -1,14 +1,14 @@
 import * as Sentry from "@sentry/nextjs";
 import { denied } from "@/lib/server/guard";
-import { research, researchInput } from "@/lib/server/research";
+import { research, researchEnabled, researchInput } from "@/lib/server/research";
 
 export const maxDuration = 60;
 
 export async function POST(request: Request) {
   const block = denied(request);
   if (block) return block;
-  if (!process.env.GEMINI_API_KEY) {
-    return Response.json({ error: "Keine Preisrecherche verbunden (GEMINI_API_KEY fehlt)." }, { status: 503 });
+  if (!researchEnabled()) {
+    return Response.json({ error: "Die automatische Preisrecherche ist ausgeschaltet." }, { status: 503 });
   }
   const parsed = researchInput.safeParse(await request.json().catch(() => null));
   if (!parsed.success) return Response.json({ error: "Für die Recherche fehlt mindestens der Nennwert." }, { status: 400 });

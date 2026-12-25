@@ -21,6 +21,7 @@ export async function GET(request: Request) {
     return Response.json({ error: "Suchbegriff fehlt." }, { status: 400 });
   } catch (error) {
     Sentry.captureException(error);
-    return Response.json({ error: "Der Katalog ist gerade nicht erreichbar." }, { status: 502 });
+    const rejected = error instanceof Error && error.message.endsWith(" 401");
+    return Response.json({ error: rejected ? "Numista lehnt den Schlüssel ab. Prüfe NUMISTA_API_KEY in Vercel." : "Der Katalog ist gerade nicht erreichbar." }, { status: 502 });
   }
 }

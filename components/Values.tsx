@@ -102,7 +102,7 @@ export function Values({ coin, onChange, onRefreshed }: { coin: StoredCoin; onCh
         </details>
       )}
       {use && (use.recherche || use.katalog) && <button className="quiet" disabled={busy} onClick={() => refresh(use)}>{busy ? "Wird gesucht …" : "Wert jetzt neu prüfen"}</button>}
-      {use && !use.recherche && <p className="muted">Die automatische Preisrecherche ist noch nicht eingerichtet.</p>}
+      {use && !use.recherche && <p className="muted">Die automatische Preisrecherche ist aus. Nutze die Suchlinks oder den Katalog.</p>}
       {note && <p className="notice" role="status">{note}</p>}
       {coin.values.length > 0 && (
         <ul className="values">
