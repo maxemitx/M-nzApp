@@ -1,0 +1,14 @@
+import { notionConfigured } from "@/lib/server/notion";
+
+export const dynamic = "force-dynamic";
+
+/** Nur ja/nein, keine Werte. */
+export function GET() {
+  return Response.json({
+    accessCode: Boolean(process.env.APP_ACCESS_CODE),
+    recognition: Boolean(process.env.AI_GATEWAY_API_KEY || process.env.VERCEL),
+    catalog: Boolean(process.env.NUMISTA_API_KEY),
+    notion: notionConfigured(),
+    sheets: Boolean(process.env.SHEETS_WEBHOOK_URL),
+  });
+}

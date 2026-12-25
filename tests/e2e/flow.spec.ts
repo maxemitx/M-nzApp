@@ -1,0 +1,62 @@
+import { expect, test, type Page } from "@playwright/test";
+
+/** 1x1-PNG; die Erkennung selbst wird in den Tests ersetzt. */
+const photo = { name: "muenze.png", mimeType: "image/png", buffer: Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==", "base64") };
+
+async function fill(page: Page) {
+  for (const [label, value] of [["Land", "Deutschland"], ["Nennwert", "5"], ["Währung", "Deutsche Mark"], ["Prägejahr", "1970"], ["Münzzeichen", "G"], ["Material", "Silber"]] as const) {
+    await page.getByLabel(label, { exact: true }).fill(value);
+  }
+}
+
+test("manuell erfassen, ins Album einsortieren, Preis mit Quelle, Dublette", async ({ page }) => {
+  await page.goto("/");
+  await expect(page.getByText("Noch keine Münze erfasst")).toBeVisible();
+  await page.getByRole("link", { name: "Münze mit Foto erfassen" }).click();
+  await fill(page);
+  await page.getByRole("button", { name: "Münze speichern" }).click();
+  await expect(page.getByRole("heading", { name: "5 Deutsche Mark" })).toBeVisible();
+  await expect(page.getByText("Karlsruhe, G")).toBeVisible();
+
+  await page.getByLabel("Preis von (EUR)").fill("12,50");
+  await page.getByLabel("Quelle").fill("Testauktion Los 1");
+  await page.getByRole("button", { name: "Preis hinzufügen" }).click();
+  await expect(page.getByText("Sammlerwert: 12,50")).toBeVisible();
+
+  await page.getByRole("link", { name: "Zur Sammlung" }).click();
+  await expect(page.getByRole("region", { name: "Bundesrepublik (D-Mark)" })).toBeVisible();
+
+  await page.getByRole("link", { name: "Münze mit Foto erfassen" }).click();
+  await fill(page);
+  await page.getByRole("button", { name: "Münze speichern" }).click();
+  await expect(page.getByText("Mögliche Dublette:")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Trotzdem speichern" })).toBeVisible();
+});
+
+test("unsichere Erkennung führt zu Rückfragen", async ({ page }) => {
+  await page.route("**/api/recognize", (route) => route.fulfill({ json: {
+    isCoin: true, grade: "ss", conditionNotes: "Leicht berieben.",
+    attributes: { country: "Deutschland", denomination: "5", currency: "Deutsche Mark", year: null, mintMark: "", mint: "", material: "Silber", edge: "", notes: "", fineness: null, weightG: null, diameterMm: null },
+    issues: [{ field: "year", severity: "rueckfrage", message: "Welche Jahreszahl steht auf der Münze?" }],
+  } }));
+  await page.goto("/erfassen");
+  await page.getByLabel("Foto Vorderseite").setInputFiles(photo);
+  await page.getByRole("button", { name: "Foto auswerten" }).click();
+  await expect(page.getByText("Welche Jahreszahl steht auf der Münze?")).toBeVisible();
+  await expect(page.getByLabel("Prägejahr")).toHaveValue("");
+});
+
+test("ohne Zugangscode bleibt die Erkennung gesperrt, die Eingabe geht weiter", async ({ page }) => {
+  await page.goto("/erfassen");
+  await page.getByLabel("Foto Vorderseite").setInputFiles(photo);
+  await page.getByRole("button", { name: "Foto auswerten" }).click();
+  await expect(page.getByRole("alert").filter({ hasText: "Zugangscode" })).toBeVisible();
+  await expect(page.getByLabel("Land", { exact: true })).toBeEditable();
+});
+
+test("API lehnt falschen Code ab", async ({ request }) => {
+  for (const path of ["/api/recognize", "/api/notion", "/api/sheets"]) {
+    expect((await request.post(path, { data: {}, headers: { "x-app-code": "falsch" } })).status()).toBe(401);
+  }
+  expect((await request.get("/api/market?q=x")).status()).toBe(401);
+});

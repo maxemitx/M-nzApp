@@ -1,0 +1,59 @@
+import { z } from "zod";
+
+export const GRADE_CODES = ["st", "vz", "ss", "s", "sge", "ge"] as const;
+export type GradeCode = (typeof GRADE_CODES)[number];
+
+export const VALUE_KINDS = ["Katalogschätzung", "Angebotspreis", "Auktionszuschlag", "Händlerpreis", "Schmelzwert"] as const;
+
+export const valuationSchema = z.object({
+  id: z.string(),
+  kind: z.enum(VALUE_KINDS),
+  fromEur: z.number().nonnegative(),
+  toEur: z.number().nonnegative(),
+  grade: z.enum(GRADE_CODES).nullable(),
+  source: z.string().min(1).max(200),
+  url: z.url({ protocol: /^https$/ }).nullable(),
+  date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
+});
+export type Valuation = z.infer<typeof valuationSchema>;
+
+const text = z.string().max(500);
+
+/** Merkmale, die auf der Münze ablesbar oder messbar sind. Unbekannt = leer bzw. null. */
+export const attributesSchema = z.object({
+  country: text,
+  denomination: text,
+  currency: text,
+  year: z.number().int().nullable(),
+  mintMark: text,
+  mint: text,
+  material: text,
+  fineness: z.number().min(0).max(1).nullable(),
+  weightG: z.number().positive().nullable(),
+  diameterMm: z.number().positive().nullable(),
+  edge: text,
+  notes: text,
+});
+export type Attributes = z.infer<typeof attributesSchema>;
+export type AttributeKey = keyof Attributes;
+
+export const coinSchema = attributesSchema.extend({
+  id: z.string().min(1).max(64),
+  createdAt: z.string(),
+  grade: z.enum(GRADE_CODES).nullable(),
+  proof: z.boolean(),
+  conditionNotes: z.string().max(2000),
+  catalogRef: text,
+  catalogUrl: z.url({ protocol: /^https$/ }).nullable(),
+  album: z.string().max(100),
+  status: z.enum(["bestätigt", "Rückfrage offen", "manuell"]),
+  imageHash: z.string().max(64).nullable(),
+  values: z.array(valuationSchema).max(50),
+});
+export type Coin = z.infer<typeof coinSchema>;
+export type StoredCoin = Coin & { photos: { front: string | null; back: string | null } };
+
+export const emptyAttributes: Attributes = {
+  country: "", denomination: "", currency: "", year: null, mintMark: "", mint: "",
+  material: "", fineness: null, weightG: null, diameterMm: null, edge: "", notes: "",
+};
