@@ -107,7 +107,7 @@ test("Sammlungsdatei importieren, zweiter Import überschreibt nichts", async ({
   await expect(page.getByRole("status")).toContainText("1 Münzen importiert");
   await expect(page.getByRole("region", { name: "Deutsches Kaiserreich" })).toBeVisible();
   await page.getByLabel("Sammlungsdatei importieren").setInputFiles(file);
-  await expect(page.getByRole("status")).toContainText("1 waren schon vorhanden");
+  await expect(page.getByRole("status")).toContainText("1 unverändert");
 });
 
 test("automatische Bewertung: Preise, Schätzung in Klammern und Auflage", async ({ page }) => {

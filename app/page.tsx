@@ -64,11 +64,11 @@ export default function Collection() {
   async function importFile(file: File | undefined) {
     if (!file) return;
     try {
-      const result = parseImport(await file.text(), new Set((await allCoins()).map((c) => c.id)));
+      const result = parseImport(await file.text(), await allCoins());
       if (!result) return setMessage("Diese Datei ist keine gültige Sammlungsdatei.");
-      for (const coin of result.add) await saveCoin(coin);
+      for (const coin of [...result.add, ...result.update]) await saveCoin(coin);
       setCoins(await allCoins());
-      setMessage(`${result.add.length} Münzen importiert.${result.skipped ? ` ${result.skipped} waren schon vorhanden.` : ""}`);
+      setMessage(`${result.add.length} Münzen importiert.${result.update.length ? ` ${result.update.length} ergänzt.` : ""}${result.skipped ? ` ${result.skipped} unverändert.` : ""}`);
     } catch {
       setMessage("Import fehlgeschlagen. Ist der Speicher des Geräts voll?");
     }
