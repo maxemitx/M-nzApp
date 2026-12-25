@@ -40,5 +40,11 @@ Erhaltungsgrade 1─n Münzen 1─n Wertermittlungen
 
 - Die Sammlung liegt im Browser. Notion wird beschrieben, noch nicht zurückgelesen. Fotos gehen nicht an Notion.
 - Preise kommen automatisch nur als Numista-Katalogschätzung. Auktions- und Händlerpreise werden mit Quelle von Hand eingetragen.
-- Die Anbindungen an Numista, Notion, Metallkurse, AI Gateway und Zapier sind noch nicht gegen die echten Dienste getestet.
+- Die Anbindungen an Numista, Notion, AI Gateway und Google Sheets sind noch nicht gegen die echten Dienste getestet.
 - Münzzeichen- und Epochenregeln decken Deutschland ab; andere Länder werden nur grob eingeordnet.
+
+## Kosten: 0 €
+
+Die App ist für den Betrieb in kostenlosen Stufen gedacht (Vercel Hobby, nur privat und nicht kommerziell).
+Keine AI-Gateway-Guthaben kaufen, keine automatische Aufladung und keine Tarif-Upgrades aktivieren.
+Der Sheets-Export läuft über `docs/google-sheets.gs`; Webhooks bei Zapier sind kostenpflichtig.
