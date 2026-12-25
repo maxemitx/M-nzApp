@@ -1,4 +1,5 @@
 import { createGoogleGenerativeAI } from "@ai-sdk/google";
+import * as Sentry from "@sentry/nextjs";
 import { generateText } from "ai";
 import { z } from "zod";
 import { gradeName } from "@/lib/domain/grades";
@@ -6,7 +7,7 @@ import { GRADE_CODES, type GradeCode, type Valuation } from "@/lib/domain/types"
 
 export const google = () => createGoogleGenerativeAI({ apiKey: process.env.GEMINI_API_KEY });
 /** Zweites Modell als Ausweichweg, wenn das erste kein freies Kontingent (mehr) hat. */
-export const geminiModels = () => [process.env.GEMINI_MODEL || "gemini-3.5-flash", "gemini-2.5-flash-lite"];
+export const geminiModels = () => [process.env.GEMINI_MODEL || "gemini-3.5-flash", "gemini-3.5-flash-lite"];
 
 export const researchInput = z.object({
   country: z.string().max(500), denomination: z.string().min(1).max(500), currency: z.string().max(500),
@@ -73,6 +74,8 @@ export async function research(input: ResearchInput, today: string) {
       return parseResearch(result.text, sources, today);
     } catch (error) {
       failure = error;
+      // Auch den ersten Fehlschlag festhalten, sonst verdeckt ihn der Ausweichweg.
+      Sentry.captureException(error, { tags: { gemini_model: model } });
     }
   }
   throw failure;

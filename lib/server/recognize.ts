@@ -48,8 +48,8 @@ export function toResult(raw: RawRecognition) {
 }
 
 export async function recognize(images: string[]) {
-  // Mit eigenem Gemini-Schlüssel kostenfrei; sonst über das Vercel AI Gateway.
-  const model = process.env.GEMINI_API_KEY ? google()(geminiModels()[0]!) : process.env.RECOGNITION_MODEL || "anthropic/claude-sonnet-5.6";
+  // Mit eigenem Gemini-Schlüssel kostenfrei (mit Ausweichmodell); sonst über das Vercel AI Gateway.
+  const models = process.env.GEMINI_API_KEY ? geminiModels().map((m) => google()(m)) : [process.env.RECOGNITION_MODEL || "anthropic/claude-sonnet-5.6"];
   const messages: ModelMessage[] = [{
     role: "user",
     content: [
@@ -57,8 +57,17 @@ export async function recognize(images: string[]) {
       ...images.map((data) => ({ type: "file" as const, mediaType: "image/jpeg", data })),
     ],
   }];
-  const ask = async (conversation: ModelMessage[]) =>
-    (await generateText({ model, system: SYSTEM, messages: conversation, output: Output.object({ schema: recognitionSchema }), abortSignal: AbortSignal.timeout(45_000) })).output;
+  const ask = async (conversation: ModelMessage[]) => {
+    let failure: unknown;
+    for (const model of models) {
+      try {
+        return (await generateText({ model, system: SYSTEM, messages: conversation, output: Output.object({ schema: recognitionSchema }), abortSignal: AbortSignal.timeout(22_000), maxRetries: 0 })).output;
+      } catch (error) {
+        failure = error;
+      }
+    }
+    throw failure;
+  };
 
   let raw = await ask(messages);
   const conflicts = raw.isCoin ? toResult(raw).issues.filter((i) => i.severity === "widerspruch") : [];

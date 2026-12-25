@@ -16,6 +16,7 @@ export async function POST(request: Request) {
     return Response.json(await research(parsed.data, new Date().toISOString().slice(0, 10)));
   } catch (error) {
     Sentry.captureException(error);
-    return Response.json({ error: "Die Preisrecherche ist gerade nicht verfügbar oder das freie Kontingent ist verbraucht." }, { status: 502 });
+    const quota = (error as { statusCode?: number }).statusCode === 429;
+    return Response.json({ error: quota ? "Google gibt für die Websuche gerade kein freies Kontingent. Versuche es morgen oder nutze die Suchlinks." : "Die Preisrecherche ist gerade nicht verfügbar. Nutze die Suchlinks." }, { status: 502 });
   }
 }
