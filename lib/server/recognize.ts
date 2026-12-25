@@ -61,7 +61,7 @@ export async function recognize(images: string[]) {
     let failure: unknown;
     for (const model of models) {
       try {
-        return (await generateText({ model, system: SYSTEM, messages: conversation, output: Output.object({ schema: recognitionSchema }), abortSignal: AbortSignal.timeout(22_000), maxRetries: 0 })).output;
+        return (await generateText({ model, system: SYSTEM, messages: conversation, output: Output.object({ schema: recognitionSchema }), abortSignal: AbortSignal.timeout(15_000), maxRetries: 0 })).output;
       } catch (error) {
         failure = error;
       }

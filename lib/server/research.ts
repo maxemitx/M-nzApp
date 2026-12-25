@@ -6,8 +6,8 @@ import { gradeName } from "@/lib/domain/grades";
 import { GRADE_CODES, type GradeCode, type Valuation } from "@/lib/domain/types";
 
 export const google = () => createGoogleGenerativeAI({ apiKey: process.env.GEMINI_API_KEY });
-/** Zweites Modell als Ausweichweg, wenn das erste kein freies Kontingent (mehr) hat. */
-export const geminiModels = () => [process.env.GEMINI_MODEL || "gemini-3.5-flash", "gemini-3.5-flash-lite"];
+/** Weitere Modelle als Ausweichweg, wenn eines kein freies Kontingent (mehr) hat. */
+export const geminiModels = () => [...new Set([process.env.GEMINI_MODEL || "gemini-4-hydrogen", "gemini-3.5-flash", "gemini-3.5-flash-lite"])];
 
 export const researchInput = z.object({
   country: z.string().max(500), denomination: z.string().min(1).max(500), currency: z.string().max(500),
@@ -69,13 +69,13 @@ export async function research(input: ResearchInput, today: string) {
   for (const model of geminiModels()) {
     try {
       const provider = google();
-      const result = await generateText({ model: provider(model), prompt: prompt(input), tools: { google_search: provider.tools.googleSearch({}) }, abortSignal: AbortSignal.timeout(25_000), maxRetries: 0 });
+      const result = await generateText({ model: provider(model), prompt: prompt(input), tools: { google_search: provider.tools.googleSearch({}) }, abortSignal: AbortSignal.timeout(18_000), maxRetries: 0 });
       const sources = result.sources.flatMap((s) => (s.sourceType === "url" ? [{ url: s.url, title: s.title }] : []));
       return parseResearch(result.text, sources, today);
     } catch (error) {
       failure = error;
       // Auch den ersten Fehlschlag festhalten, sonst verdeckt ihn der Ausweichweg.
-      Sentry.captureException(error, { tags: { gemini_model: model } });
+      Sentry.captureException(error, { tags: { gemini_model: model }, fingerprint: ["gemini", model] });
     }
   }
   throw failure;
