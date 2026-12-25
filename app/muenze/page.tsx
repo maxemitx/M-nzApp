@@ -105,9 +105,9 @@ function CoinView({ id }: { id: string }) {
         </dl>
       )}
       {!form && <button className="quiet" onClick={() => setForm(toForm(coin))}>Angaben bearbeiten</button>}
-      <Values coin={coin} onChange={(values) => update({ ...coin, values })} />
-      <Catalog coin={coin} onPick={({ catalogRef, catalogUrl, value }) =>
-        update({ ...coin, catalogRef, catalogUrl, values: value ? [...coin.values.filter((v) => v.id !== value.id), value] : coin.values })} />
+      <Values coin={coin} onChange={(values) => update({ ...coin, values })} onRefreshed={setCoin} />
+      <Catalog coin={coin} onPick={({ catalogRef, catalogUrl, value, mintage }) =>
+        update({ ...coin, catalogRef, catalogUrl, mintage: mintage ?? coin.mintage, values: value ? [...coin.values.filter((v) => v.id !== value.id), value] : coin.values })} />
       {message && <p className="notice" role="status">{message}</p>}
       <div className="actions">
         <button onClick={syncNotion} disabled={syncing}>In Notion speichern</button>

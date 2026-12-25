@@ -11,6 +11,6 @@ export default defineConfig({
     command: "npx next start -p 3100",
     url: "http://localhost:3100",
     reuseExistingServer: !process.env.CI,
-    env: { APP_ACCESS_CODE: "test-code", AI_GATEWAY_API_KEY: "", NUMISTA_API_KEY: "", NOTION_TOKEN: "", SHEETS_WEBHOOK_URL: "" },
+    env: { APP_ACCESS_CODE: "test-code", AI_GATEWAY_API_KEY: "", NUMISTA_API_KEY: "", GEMINI_API_KEY: "", NOTION_TOKEN: "", SHEETS_WEBHOOK_URL: "" },
   },
 });

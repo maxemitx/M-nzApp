@@ -1,7 +1,8 @@
+import { estimate } from "./appraisal";
 import { gradeName } from "./grades";
 import type { Coin } from "./types";
 
-export const EXPORT_HEADERS = ["Land", "Nennwert", "Währung", "Jahr", "Münzzeichen", "Material", "Erhaltung", "Randschrift", "Besonderheiten", "Katalog", "Album", "Marktwert von (EUR)", "Marktwert bis (EUR)", "Quelle", "Stand", "Anzahl", "Kaufpreis je Stück (EUR)"];
+export const EXPORT_HEADERS = ["Land", "Nennwert", "Währung", "Jahr", "Münzzeichen", "Material", "Erhaltung", "Randschrift", "Besonderheiten", "Katalog", "Album", "Marktwert von (EUR)", "Marktwert bis (EUR)", "Quelle", "Stand", "Anzahl", "Kaufpreis je Stück (EUR)", "Eigene Schätzung (EUR)", "Auflage"];
 
 /** Sammlerwerte ohne Schmelzwert: Spanne über alle belegten Preise. */
 export function marketRange(coin: Pick<Coin, "values">) {
@@ -19,7 +20,7 @@ export function exportRow(c: Coin): (string | number)[] {
   const range = marketRange(c);
   return [c.country, c.denomination, c.currency, c.year ?? "", c.mintMark, c.material,
     c.grade ? gradeName(c.grade) : "", c.edge, c.notes, c.catalogRef, c.album,
-    range?.from ?? "", range?.to ?? "", range?.sources ?? "", range?.date ?? "", c.quantity, c.purchaseEur ?? ""];
+    range?.from ?? "", range?.to ?? "", range?.sources ?? "", range?.date ?? "", c.quantity, c.purchaseEur ?? "", estimate(c)?.eur ?? "", c.mintage ?? ""];
 }
 
 /** Verhindert, dass Tabellenprogramme Texte als Formel ausführen. */

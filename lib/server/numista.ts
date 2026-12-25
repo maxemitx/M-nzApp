@@ -31,7 +31,7 @@ export async function typeDetails(id: number) {
     references: z.array(z.object({ catalogue: z.object({ code: z.string() }), number: z.string() })).optional(),
   }));
   const issues = await get(`/types/${id}/issues?lang=de`, z.array(z.object({
-    id: z.number(), year: z.number().optional(), gregorian_year: z.number().optional(), mint_letter: z.string().optional(),
+    id: z.number(), year: z.number().optional(), gregorian_year: z.number().optional(), mint_letter: z.string().optional(), mintage: z.number().optional(),
   })));
   return { type, issues };
 }

@@ -1,6 +1,7 @@
 import { generateText, Output, type ModelMessage } from "ai";
 import { z } from "zod";
 import { validate, type Issue } from "@/lib/domain/validate";
+import { geminiModels, google } from "@/lib/server/research";
 import { GRADE_CODES, type Attributes } from "@/lib/domain/types";
 
 const KEYS = ["country", "denomination", "currency", "year", "mintMark", "mint", "material", "edge", "notes"] as const;
@@ -47,7 +48,8 @@ export function toResult(raw: RawRecognition) {
 }
 
 export async function recognize(images: string[]) {
-  const model = process.env.RECOGNITION_MODEL || "anthropic/claude-sonnet-5.6";
+  // Mit eigenem Gemini-Schlüssel kostenfrei; sonst über das Vercel AI Gateway.
+  const model = process.env.GEMINI_API_KEY ? google()(geminiModels()[0]!) : process.env.RECOGNITION_MODEL || "anthropic/claude-sonnet-5.6";
   const messages: ModelMessage[] = [{
     role: "user",
     content: [

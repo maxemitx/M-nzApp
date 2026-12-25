@@ -3,8 +3,8 @@
 import { useEffect, useState } from "react";
 import { api, CODE_KEY } from "@/lib/client/api";
 
-type Status = { accessCode: boolean; recognition: boolean; catalog: boolean; notion: boolean; sheets: boolean };
-const ROWS: [keyof Status, string][] = [["accessCode", "Zugangscode"], ["recognition", "Bilderkennung"], ["catalog", "Katalog (Numista)"], ["notion", "Notion"], ["sheets", "Google Sheets"]];
+type Status = { accessCode: boolean; recognition: boolean; research: boolean; catalog: boolean; notion: boolean; sheets: boolean };
+const ROWS: [keyof Status, string][] = [["accessCode", "Zugangscode"], ["recognition", "Bilderkennung"], ["research", "Preisrecherche (Gemini)"], ["catalog", "Katalog (Numista)"], ["notion", "Notion"], ["sheets", "Google Sheets"]];
 
 export default function Settings() {
   const [code, setCode] = useState("");

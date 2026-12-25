@@ -83,7 +83,7 @@ export default function Capture() {
       createdAt: new Date().toISOString(),
       album: draft.album.trim() || suggestAlbum(draft),
       status: open.length ? "Rückfrage offen" : recognized ? "bestätigt" : "manuell",
-      catalogRef: "", catalogUrl: null, values: [], photos,
+      catalogRef: "", catalogUrl: null, values: [], mintage: null, checkedAt: null, history: [], photos,
       imageHash: photos.front ? await imageHash(photos.front) : null,
     };
     // Erst zeigen, was offen oder doppelt ist; der zweite Tipp speichert.

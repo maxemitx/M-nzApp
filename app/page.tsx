@@ -4,17 +4,51 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import { Overview } from "@/components/Overview";
 import { api } from "@/lib/client/api";
+import { refreshCoin, sources, type Sources } from "@/lib/client/refresh";
 import { allCoins, saveCoin } from "@/lib/client/store";
+import { isStale } from "@/lib/domain/appraisal";
 import { toCsv } from "@/lib/domain/export";
 import { parseImport } from "@/lib/domain/import";
 import type { StoredCoin } from "@/lib/domain/types";
 
+/** Von selbst höchstens so viele Münzen je Besuch, damit das freie Kontingent reicht. */
+const AUTO_LIMIT = 3;
+let autoDone = false;
+
 export default function Collection() {
   const [coins, setCoins] = useState<StoredCoin[] | null>(null);
   const [message, setMessage] = useState("");
+  const [use, setUse] = useState<Sources | null>(null);
+  const [checking, setChecking] = useState(false);
+
+  async function refreshAll(list: StoredCoin[], using: Sources, quiet = false) {
+    setChecking(true);
+    let done = 0;
+    for (const coin of list) {
+      if (!quiet) setMessage(`Preise werden geprüft: ${done + 1} von ${list.length} …`);
+      const r = await refreshCoin(coin, using).catch(() => ({ error: "Speichern fehlgeschlagen." }));
+      if ("error" in r) {
+        if (!quiet) setMessage(`${done} von ${list.length} geprüft. ${r.error}`);
+        break;
+      }
+      done++;
+      setCoins(await allCoins());
+    }
+    if (!quiet && done === list.length) setMessage(`${done} Münzen geprüft.`);
+    setChecking(false);
+  }
 
   useEffect(() => {
-    allCoins().then(setCoins, () => setMessage("Der Speicher des Browsers ist nicht verfügbar (privater Modus?)."));
+    allCoins().then(async (all) => {
+      setCoins(all);
+      const found = await sources();
+      setUse(found);
+      if (autoDone || !found.recherche) return;
+      autoDone = true;
+      const today = new Date().toISOString().slice(0, 10);
+      const due = all.filter((c) => isStale(c.checkedAt ?? null, today)).sort((a, b) => (a.checkedAt ?? "").localeCompare(b.checkedAt ?? "")).slice(0, AUTO_LIMIT);
+      if (due.length) await refreshAll(due, found, true);
+    }, () => setMessage("Der Speicher des Browsers ist nicht verfügbar (privater Modus?)."));
   }, []);
 
   const withoutPhotos = () => (coins ?? []).map(({ photos: _, ...coin }) => coin);
@@ -75,6 +109,7 @@ export default function Collection() {
       })}
       {!!coins?.length && (
         <div className="actions">
+          {use && (use.recherche || use.katalog) && <button className="quiet" disabled={checking} onClick={() => refreshAll(coins, use)}>Alle Werte jetzt prüfen</button>}
           <button className="quiet" onClick={downloadCsv}>Als CSV herunterladen</button>
           <button className="quiet" onClick={sendToSheets}>An Google Sheets senden</button>
         </div>

@@ -109,3 +109,15 @@ test("Sammlungsdatei importieren, zweiter Import überschreibt nichts", async ({
   await page.getByLabel("Sammlungsdatei importieren").setInputFiles(file);
   await expect(page.getByRole("status")).toContainText("1 waren schon vorhanden");
 });
+
+test("automatische Bewertung: Preise, Schätzung in Klammern und Auflage", async ({ page }) => {
+  await page.route("**/api/status", (route) => route.fulfill({ json: { accessCode: true, recognition: true, research: true, catalog: false, notion: false, sheets: false } }));
+  await page.route("**/api/research", (route) => route.fulfill({ json: { mintage: 50000, values: [{ id: "ki-1", kind: "Händlerpreis", fromEur: 4, toEur: 6, grade: null, source: "ma-shops.de (KI-Recherche, ungeprüft)", url: "https://example.org/a", date: "2026-12-25" }] } }));
+  await page.goto("/");
+  const file = { coins: [{ id: "auto-1", createdAt: "2026-12-25", country: "Deutschland", denomination: "10", currency: "Pfennig", year: 1912, mintMark: "G", mint: "", material: "Kupfer-Nickel", fineness: null, weightG: null, diameterMm: null, edge: "", notes: "", uncertain: [], grade: "ss", proof: false, conditionNotes: "", catalogRef: "", catalogUrl: null, album: "", status: "manuell", imageHash: null, values: [], photos: { front: null, back: null } }] };
+  await page.getByLabel("Sammlungsdatei importieren").setInputFiles({ name: "s.json", mimeType: "application/json", buffer: Buffer.from(JSON.stringify(file)) });
+  await page.getByRole("link", { name: /10 Pfennig/ }).click();
+  await expect(page.getByText(/\(Schätzung: 5,00\s€\)/)).toBeVisible();
+  await expect(page.getByText(/Auflage: 50\.000 \(selten\)/)).toBeVisible();
+  await page.screenshot({ path: "/tmp/bewertung.png", fullPage: true });
+});

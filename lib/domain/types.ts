@@ -56,6 +56,12 @@ export const coinSchema = attributesSchema.extend({
   status: z.enum(["bestätigt", "Rückfrage offen", "manuell"]),
   imageHash: z.string().max(64).nullable(),
   values: z.array(valuationSchema).max(50),
+  /** Auflage laut Katalog oder Recherche; null = unbekannt. */
+  mintage: z.number().int().positive().nullable().default(null),
+  /** Tag der letzten Preisprüfung. */
+  checkedAt: z.string().max(10).nullable().default(null),
+  /** Eigene Schätzung je Prüftag, für den Wertverlauf. */
+  history: z.array(z.object({ date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/), eur: z.number().nonnegative() })).max(120).default([]),
 });
 export type Coin = z.infer<typeof coinSchema>;
 export type StoredCoin = Coin & { photos: { front: string | null; back: string | null } };

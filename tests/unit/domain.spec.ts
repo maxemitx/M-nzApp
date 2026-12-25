@@ -11,7 +11,7 @@ import { emptyAttributes, type Coin } from "../../lib/domain/types";
 import { validate } from "../../lib/domain/validate";
 
 const fiveMark = { ...emptyAttributes, country: "Deutschland", denomination: "5", currency: "Deutsche Mark", year: 1970, mintMark: "G", material: "Silber" };
-const coin = (patch: Partial<Coin>): Coin => ({ ...fiveMark, uncertain: [], quantity: 1, purchaseEur: null, id: "a", createdAt: "", grade: null, proof: false, conditionNotes: "", catalogRef: "", catalogUrl: null, album: "x", status: "manuell", imageHash: null, values: [], ...patch });
+const coin = (patch: Partial<Coin>): Coin => ({ ...fiveMark, uncertain: [], quantity: 1, purchaseEur: null, id: "a", createdAt: "", grade: null, proof: false, conditionNotes: "", catalogRef: "", catalogUrl: null, album: "x", status: "manuell", imageHash: null, values: [], mintage: null, checkedAt: null, history: [], ...patch });
 const keys = (country: string, currency: string, year: number) => epochCandidates(country, currency, year).map((e) => e.key);
 
 test("Epochen: eindeutig, mehrdeutig und unbekannt", () => {

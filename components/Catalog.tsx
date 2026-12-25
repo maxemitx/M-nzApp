@@ -2,19 +2,17 @@
 
 import { useState } from "react";
 import { api } from "@/lib/client/api";
-import type { GradeCode, StoredCoin, Valuation } from "@/lib/domain/types";
+import { numistaValue } from "@/lib/domain/numista";
+import type { StoredCoin, Valuation } from "@/lib/domain/types";
 
 type Types = { types: { id: number; title: string; issuer?: { name: string }; min_year?: number; max_year?: number }[] };
 type Details = {
   type: { url: string; references?: { catalogue: { code: string }; number: string }[] };
-  issues: { id: number; year?: number; gregorian_year?: number; mint_letter?: string }[];
+  issues: { id: number; year?: number; gregorian_year?: number; mint_letter?: string; mintage?: number }[];
 };
 type Prices = { prices: { grade: string; price: number }[] };
 
-/** Numista-Stufen zur deutschen Skala, nur als Näherung. */
-const NUMISTA_GRADES: Record<GradeCode, string[]> = { st: ["unc"], vz: ["xf", "au"], ss: ["vf"], s: ["f"], sge: ["vg"], ge: ["g"] };
-
-export function Catalog({ coin, onPick }: { coin: StoredCoin; onPick: (patch: { catalogRef: string; catalogUrl: string; value: Valuation | null }) => void }) {
+export function Catalog({ coin, onPick }: { coin: StoredCoin; onPick: (patch: { catalogRef: string; catalogUrl: string; value: Valuation | null; mintage: number | null }) => void }) {
   const [types, setTypes] = useState<Types["types"]>([]);
   const [chosen, setChosen] = useState<{ id: number; details: Details } | null>(null);
   const [message, setMessage] = useState("");
@@ -39,17 +37,16 @@ export function Catalog({ coin, onPick }: { coin: StoredCoin; onPick: (patch: { 
     const { id, details } = chosen!;
     const reference = (details.type.references ?? []).map((x) => `${x.catalogue.code}# ${x.number}`).join(", ") || `Numista ${id}`;
     const r = await api<Prices>(`/api/market?type=${id}&issue=${issueId}`);
-    const matches = "data" in r && coin.grade ? r.data.prices.filter((p) => NUMISTA_GRADES[coin.grade!].includes(p.grade)).map((p) => p.price) : [];
+    const value = "data" in r && coin.grade ? numistaValue(id, issueId, coin.grade, details.type.url, r.data.prices, new Date().toISOString().slice(0, 10)) : null;
     onPick({
       catalogRef: reference.slice(0, 500),
       catalogUrl: details.type.url,
-      value: matches.length
-        ? { id: `numista-${id}-${issueId}-${coin.grade}`, kind: "Katalogschätzung", fromEur: Math.min(...matches), toEur: Math.max(...matches), grade: coin.grade, source: "Numista", url: details.type.url, date: new Date().toISOString().slice(0, 10) }
-        : null,
+      value,
+      mintage: details.issues.find((i) => i.id === issueId)?.mintage || null,
     });
     setTypes([]);
     setChosen(null);
-    setMessage("error" in r ? r.error : matches.length ? "Referenz und Schätzpreis übernommen." : coin.grade ? "Referenz übernommen. Für diese Erhaltung gibt es keinen Schätzpreis." : "Referenz übernommen. Für einen Schätzpreis fehlt der Erhaltungsgrad.");
+    setMessage("error" in r ? r.error : value ? "Referenz und Schätzpreis übernommen." : coin.grade ? "Referenz übernommen. Für diese Erhaltung gibt es keinen Schätzpreis." : "Referenz übernommen. Für einen Schätzpreis fehlt der Erhaltungsgrad.");
   }
 
   const issues = chosen?.details.issues ?? [];
