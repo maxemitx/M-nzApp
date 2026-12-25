@@ -1,6 +1,14 @@
-export const isGermany = (country: string) => /^(de|deutschland|germany|brd|bundesrepublik deutschland|deutsches reich)$/i.test(country.trim());
+export const isGermany = (country: string) =>
+  /^(de|deutschland|germany|brd|bundesrepublik deutschland|deutsches reich|deutsches kaiserreich|kaiserreich|weimarer republik|drittes reich|preu(ß|ss)en|bayern|sachsen|württemberg|baden|hessen|hamburg)$/i.test(country.trim());
 export const isGdr = (country: string) => /^(ddr|dd|deutsche demokratische republik)$/i.test(country.trim());
-export const isEuro = (currency: string) => /euro|cent|€/i.test(currency.trim());
+const EURO_ISSUERS = /^(deutschland|germany|brd|bundesrepublik deutschland|österreich|frankreich|italien|spanien|portugal|niederlande|belgien|luxemburg|irland|finnland|griechenland|slowenien|zypern|malta|slowakei|estland|lettland|litauen|kroatien|bulgarien|andorra|monaco|san marino|vatikan(stadt)?)$/i;
+
+/** "Cent" allein gibt es in vielen Währungen: als Euro zählt er nur in Euro-Staaten ab 1999. */
+export function isEuro(currency: string, country = "", year: number | null = null): boolean {
+  const c = currency.trim();
+  if (/^(euro|eur|€|euro[- ]?cent)$/i.test(c)) return true;
+  return /^cent$/i.test(c) && year !== null && year >= 1999 && EURO_ISSUERS.test(country.trim());
+}
 
 /** Deutsche Münzzeichen mit den Jahren, in denen die Prägestätte dafür gezeichnet hat. */
 export const MINT_MARKS: Record<string, { mint: string; from: number; to: number }[]> = {

@@ -37,6 +37,7 @@ test("unsichere Erkennung führt zu Rückfragen", async ({ page }) => {
   await page.route("**/api/recognize", (route) => route.fulfill({ json: {
     isCoin: true, grade: "ss", conditionNotes: "Leicht berieben.",
     attributes: { country: "Deutschland", denomination: "5", currency: "Deutsche Mark", year: null, mintMark: "", mint: "", material: "Silber", edge: "", notes: "", fineness: null, weightG: null, diameterMm: null },
+    uncertain: ["material"],
     issues: [{ field: "year", severity: "rueckfrage", message: "Welche Jahreszahl steht auf der Münze?" }],
   } }));
   await page.goto("/erfassen");
@@ -59,4 +60,20 @@ test("API lehnt falschen Code ab", async ({ request }) => {
     expect((await request.post(path, { data: {}, headers: { "x-app-code": "falsch" } })).status()).toBe(401);
   }
   expect((await request.get("/api/market?q=x")).status()).toBe(401);
+});
+
+test("Bearbeiten behält Preise, Album folgt der Korrektur, Eingaben bleiben", async ({ page }) => {
+  await page.goto("/erfassen");
+  await fill(page);
+  await page.getByLabel("Prägejahr").fill("");
+  await page.getByRole("button", { name: "Münze speichern" }).click();
+  await page.getByRole("button", { name: "Trotzdem speichern" }).click();
+  await page.getByRole("button", { name: "Angaben bearbeiten" }).click();
+  await page.getByLabel("Prägejahr").fill("1970");
+  await page.getByLabel("Preis von (EUR)").fill("1.250");
+  await page.getByLabel("Quelle").fill("Testauktion Los 2");
+  await page.getByRole("button", { name: "Preis hinzufügen" }).click();
+  await page.getByRole("button", { name: "Änderungen speichern" }).click();
+  await expect(page.getByText("Sammlerwert: 1.250,00")).toBeVisible();
+  await expect(page.getByRole("definition").filter({ hasText: "Bundesrepublik" })).toHaveCount(2);
 });

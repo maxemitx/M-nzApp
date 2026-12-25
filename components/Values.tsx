@@ -5,6 +5,7 @@ import { api } from "@/lib/client/api";
 import { marketRange } from "@/lib/domain/export";
 import { gradeName } from "@/lib/domain/grades";
 import { meltValueEur, metalOf } from "@/lib/domain/melt";
+import { parsePrice } from "@/lib/domain/number";
 import { VALUE_KINDS, type StoredCoin, type Valuation } from "@/lib/domain/types";
 
 export const eur = (n: number) => n.toLocaleString("de-DE", { style: "currency", currency: "EUR" });
@@ -28,7 +29,7 @@ export function Values({ coin, onChange }: { coin: StoredCoin; onChange: (values
   const search = [coin.country, coin.denomination, coin.currency, coin.year, coin.mintMark].filter(Boolean).join(" ");
 
   function add(form: FormData) {
-    const num = (key: string) => Number(String(form.get(key) ?? "").trim().replace(",", "."));
+    const num = (key: string) => parsePrice(String(form.get(key) ?? ""));
     const from = num("from");
     const to = String(form.get("to") ?? "").trim() ? num("to") : from;
     const url = String(form.get("url") ?? "").trim();

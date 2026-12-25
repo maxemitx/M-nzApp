@@ -5,11 +5,12 @@ import { epochCandidates } from "../../lib/domain/epochs";
 import { toCsv } from "../../lib/domain/export";
 import { mintFor } from "../../lib/domain/germany";
 import { meltValueEur, metalOf } from "../../lib/domain/melt";
+import { parsePrice } from "../../lib/domain/number";
 import { emptyAttributes, type Coin } from "../../lib/domain/types";
 import { validate } from "../../lib/domain/validate";
 
 const fiveMark = { ...emptyAttributes, country: "Deutschland", denomination: "5", currency: "Deutsche Mark", year: 1970, mintMark: "G", material: "Silber" };
-const coin = (patch: Partial<Coin>): Coin => ({ ...fiveMark, id: "a", createdAt: "", grade: null, proof: false, conditionNotes: "", catalogRef: "", catalogUrl: null, album: "x", status: "manuell", imageHash: null, values: [], ...patch });
+const coin = (patch: Partial<Coin>): Coin => ({ ...fiveMark, uncertain: [], id: "a", createdAt: "", grade: null, proof: false, conditionNotes: "", catalogRef: "", catalogUrl: null, album: "x", status: "manuell", imageHash: null, values: [], ...patch });
 const keys = (country: string, currency: string, year: number) => epochCandidates(country, currency, year).map((e) => e.key);
 
 test("Epochen: eindeutig, mehrdeutig und unbekannt", () => {
@@ -55,4 +56,19 @@ test("Album und CSV", () => {
   expect(suggestAlbum({ ...fiveMark, year: null })).toBe("Noch einzuordnen");
   const csv = toCsv([coin({ notes: '=HYPERLINK("x")' })]);
   expect(csv).toContain(`"'=HYPERLINK(""x"")"`);
+});
+
+test("Cent ist nicht automatisch Euro, DDR mit Aufschrift Deutschland wird nachgefragt", () => {
+  expect(keys("USA", "Cent", 1965)).toEqual(["modern"]);
+  expect(keys("USA", "Cent", 2005)).toEqual(["modern"]);
+  expect(keys("Deutschland", "Cent", 2005)).toEqual(["euro"]);
+  expect(epochCandidates("Deutschland", "Pfennig", 1950, "A").map((e) => e.key)).toEqual(["ddr", "brd-dm"]);
+  expect(keys("Deutsches Kaiserreich", "Mark", 1890)).toEqual(["kaiserreich"]);
+});
+
+test("Preise in deutscher Schreibweise", () => {
+  expect(parsePrice("1.250")).toBe(1250);
+  expect(parsePrice("1.250,50")).toBe(1250.5);
+  expect(parsePrice("12,50")).toBe(12.5);
+  expect(parsePrice("abc")).toBeNaN();
 });

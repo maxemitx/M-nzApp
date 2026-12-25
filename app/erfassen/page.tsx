@@ -1,17 +1,17 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { CoinForm, fromForm, toForm, type FormState } from "@/components/CoinForm";
 import { api } from "@/lib/client/api";
 import { imageHash, prepareImage } from "@/lib/client/image";
 import { allCoins, saveCoin } from "@/lib/client/store";
 import { suggestAlbum } from "@/lib/domain/albums";
 import { findDuplicates, type Duplicate } from "@/lib/domain/duplicates";
-import { emptyAttributes, type Attributes, type GradeCode, type StoredCoin } from "@/lib/domain/types";
+import { emptyAttributes, type AttributeKey, type Attributes, type GradeCode, type StoredCoin } from "@/lib/domain/types";
 import { validate, type Issue } from "@/lib/domain/validate";
 
-type Recognition = { isCoin: false } | { isCoin: true; attributes: Attributes; grade: GradeCode | null; conditionNotes: string; issues: Issue[] };
+type Recognition = { isCoin: false } | { isCoin: true; attributes: Attributes; grade: GradeCode | null; conditionNotes: string; uncertain: AttributeKey[]; issues: Issue[] };
 const SIDES = ["front", "back"] as const;
 const LABEL = { front: "Vorderseite", back: "Rückseite" };
 
@@ -26,6 +26,9 @@ export default function Capture() {
   const [duplicates, setDuplicates] = useState<Duplicate[]>([]);
   const [confirmed, setConfirmed] = useState(false);
   const [ready, setReady] = useState(false);
+  const [uncertain, setUncertain] = useState<AttributeKey[]>([]);
+  /** Selbst eingetragene Felder überschreibt die Erkennung nicht. */
+  const typed = useRef(new Set<string>());
   useEffect(() => setReady(true), []);
 
   async function pick(side: (typeof SIDES)[number], file: File | undefined) {
@@ -48,13 +51,21 @@ export default function Capture() {
     if ("error" in result) return setMessage(result.error);
     const found = result.data;
     if (!found.isCoin) return setMessage("Auf dem Foto ist keine Münze zu erkennen. Fotografiere sie einzeln vor ruhigem Hintergrund.");
-    setForm((f) => toForm({ ...found.attributes, grade: found.grade, conditionNotes: found.conditionNotes, proof: f.proof, album: f.album }));
-    setIssues(found.issues);
+    setForm((f) => {
+      const next = toForm({ ...found.attributes, grade: found.grade, conditionNotes: found.conditionNotes, proof: f.proof, album: f.album });
+      for (const key of typed.current) Object.assign(next, { [key]: f[key as keyof FormState] });
+      return next;
+    });
+    setIssues(found.issues.filter((i) => !typed.current.has(i.field)));
+    setUncertain(found.uncertain.filter((k) => !typed.current.has(k)));
     setRecognized(true);
     setConfirmed(false);
   }
 
   function change(next: FormState) {
+    const edited = (Object.keys(next) as (keyof FormState)[]).filter((k) => next[k] !== form[k]);
+    edited.forEach((k) => (next[k] === "" ? typed.current.delete(k) : typed.current.add(k)));
+    setUncertain((list) => list.filter((k) => !edited.includes(k)));
     setForm(next);
     setDuplicates([]);
     setConfirmed(false);
@@ -67,6 +78,7 @@ export default function Capture() {
     const open = [...issues, ...validate(draft).filter((v) => !issues.some((i) => i.field === v.field))];
     const coin: StoredCoin = {
       ...draft,
+      uncertain,
       id: crypto.randomUUID(),
       createdAt: new Date().toISOString(),
       album: draft.album.trim() || suggestAlbum(draft),

@@ -19,11 +19,14 @@ export const EPOCHS: Epoch[] = [
 const byKey = (key: string) => EPOCHS.find((e) => e.key === key)!;
 
 /** Leere Liste: nicht bestimmbar. Mehrere Treffer: die App muss nachfragen. */
-export function epochCandidates(country: string, currency: string, year: number | null): Epoch[] {
+export function epochCandidates(country: string, currency: string, year: number | null, mintMark = ""): Epoch[] {
   if (year === null) return [];
-  if (isEuro(currency)) return year >= 1999 ? [byKey("euro")] : [];
+  if (isEuro(currency, country, year)) return year >= 1999 ? [byKey("euro")] : [];
   if (isGdr(country)) return year >= 1948 && year <= 1990 ? [byKey("ddr")] : [];
   if (isGermany(country)) {
+    // A (und E bis 1953) vor 1990 trägt kein Westgeld, wohl aber DDR-Münzen mit der Aufschrift "Deutschland".
+    const mark = mintMark.trim().toUpperCase();
+    if (year >= 1948 && year <= 1989 && (mark === "A" || (mark === "E" && year <= 1953))) return [byKey("ddr"), byKey("brd-dm")];
     // In der DM-Zeit trennt erst der Ländername (BRD oder DDR) die beiden Staaten.
     if (year >= 1949 && year <= 2001) return [byKey("brd-dm")];
     if (year === 1948) return /deutsche mark|pfennig|dm/i.test(currency) && !/reich/i.test(currency) ? [byKey("brd-dm")] : [byKey("besatzung")];

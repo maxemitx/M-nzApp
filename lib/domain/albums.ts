@@ -3,7 +3,7 @@ import type { Attributes } from "./types";
 
 /** Vorschlag für das Album. Wer ein eigenes Album wählt, behält es. */
 export function suggestAlbum(a: Attributes): string {
-  const epochs = epochCandidates(a.country, a.currency, a.year);
+  const epochs = epochCandidates(a.country, a.currency, a.year, a.mintMark);
   if (epochs.length !== 1) return "Noch einzuordnen";
   const [epoch] = epochs;
   if (epoch!.region === "Deutschland") return epoch!.name;

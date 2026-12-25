@@ -37,7 +37,11 @@ export const attributesSchema = z.object({
 export type Attributes = z.infer<typeof attributesSchema>;
 export type AttributeKey = keyof Attributes;
 
+export const ATTRIBUTE_KEYS = Object.keys(attributesSchema.shape) as [keyof z.infer<typeof attributesSchema>, ...(keyof z.infer<typeof attributesSchema>)[]];
+
 export const coinSchema = attributesSchema.extend({
+  /** Von der Erkennung als unsicher gemeldet und noch nicht bestätigt. */
+  uncertain: z.array(z.enum(ATTRIBUTE_KEYS)).max(20),
   id: z.string().min(1).max(64),
   createdAt: z.string(),
   grade: z.enum(GRADE_CODES).nullable(),

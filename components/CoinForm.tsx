@@ -17,7 +17,12 @@ const NUMERIC: AttributeKey[] = ["year", "fineness", "weightG", "diameterMm"];
 export type FormState = Omit<Draft, "year" | "fineness" | "weightG" | "diameterMm"> & { year: string; fineness: string; weightG: string; diameterMm: string };
 
 const str = (n: number | null) => (n === null ? "" : String(n).replace(".", ","));
-export const toForm = (d: Draft): FormState => ({ ...d, year: str(d.year), fineness: str(d.fineness), weightG: str(d.weightG), diameterMm: str(d.diameterMm) });
+/** Nur die Formularfelder übernehmen: Preise, Katalog und Fotos dürfen nie aus dem Formular zurückfließen. */
+export const toForm = (d: Draft): FormState => ({
+  country: d.country, denomination: d.denomination, currency: d.currency, mintMark: d.mintMark, mint: d.mint,
+  material: d.material, edge: d.edge, notes: d.notes, grade: d.grade, proof: d.proof, conditionNotes: d.conditionNotes, album: d.album,
+  year: str(d.year), fineness: str(d.fineness), weightG: str(d.weightG), diameterMm: str(d.diameterMm),
+});
 
 export function fromForm(f: FormState): Draft {
   const num = (s: string, ok: (n: number) => boolean) => {

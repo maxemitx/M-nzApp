@@ -30,7 +30,7 @@ export function validate(a: Attributes, uncertain: AttributeKey[] = [], now = ne
   const { year } = a;
   if (year !== null) {
     if (year > now || year < -700) add("year", "widerspruch", `Das Jahr ${year} ist nicht möglich.`);
-    if (isEuro(a.currency) && year < 1999) add("year", "widerspruch", `Euromünzen gibt es nicht mit der Jahreszahl ${year}.`);
+    if (isEuro(a.currency, a.country, year) && year < 1999) add("year", "widerspruch", `Euromünzen gibt es nicht mit der Jahreszahl ${year}.`);
     if (/deutsche mark|^dm$/i.test(a.currency.trim()) && (year < 1948 || year > 2001)) add("year", "widerspruch", `Die D-Mark passt nicht zum Jahr ${year}.`);
     if (/reichs(mark|pfennig)/i.test(a.currency) && (year < 1924 || year > 1948)) add("year", "widerspruch", `Die Reichsmark passt nicht zum Jahr ${year}.`);
 
@@ -38,8 +38,11 @@ export function validate(a: Attributes, uncertain: AttributeKey[] = [], now = ne
       const mark = a.mintMark.trim().toUpperCase();
       if (!mark && year >= 1871) add("mintMark", "rueckfrage", QUESTIONS.mintMark!);
       else if (mark && year >= 1871 && !mintFor(mark, year)) add("mintMark", "widerspruch", `Das Münzzeichen ${mark} ist für ${year} nicht belegt.`);
-      if (epochCandidates(a.country, a.currency, year).length > 1) {
-        add("year", "rueckfrage", `${year} fällt in zwei Epochen. Welches Motiv zeigt die Münze (Adler, Hakenkreuz, Besatzungsausgabe)?`);
+      const epochs = epochCandidates(a.country, a.currency, year, mark);
+      if (epochs.length > 1) {
+        add("country", "rueckfrage", epochs.some((e) => e.key === "ddr")
+          ? `Münzzeichen ${mark} im Jahr ${year} spricht für die DDR. Trage als Land „DDR“ ein, wenn es eine DDR-Münze ist.`
+          : `${year} fällt in zwei Epochen. Welches Motiv zeigt die Münze (Adler, Hakenkreuz, Besatzungsausgabe)?`);
       }
     }
   }
