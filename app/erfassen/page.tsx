@@ -18,7 +18,7 @@ const LABEL = { front: "Vorderseite", back: "Rückseite" };
 export default function Capture() {
   const router = useRouter();
   const [photos, setPhotos] = useState<StoredCoin["photos"]>({ front: null, back: null });
-  const [form, setForm] = useState<FormState>(() => toForm({ ...emptyAttributes, grade: null, proof: false, conditionNotes: "", album: "" }));
+  const [form, setForm] = useState<FormState>(() => toForm({ ...emptyAttributes, grade: null, proof: false, conditionNotes: "", album: "", quantity: 1, purchaseEur: null }));
   const [issues, setIssues] = useState<Issue[]>([]);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
@@ -52,7 +52,7 @@ export default function Capture() {
     const found = result.data;
     if (!found.isCoin) return setMessage("Auf dem Foto ist keine Münze zu erkennen. Fotografiere sie einzeln vor ruhigem Hintergrund.");
     setForm((f) => {
-      const next = toForm({ ...found.attributes, grade: found.grade, conditionNotes: found.conditionNotes, proof: f.proof, album: f.album });
+      const next = toForm({ ...found.attributes, grade: found.grade, conditionNotes: found.conditionNotes, proof: f.proof, album: f.album, quantity: 1, purchaseEur: null });
       for (const key of typed.current) Object.assign(next, { [key]: f[key as keyof FormState] });
       return next;
     });
@@ -108,6 +108,7 @@ export default function Capture() {
   return (
     <>
       <h1>Münze erfassen</h1>
+      <p className="muted">Münzen nicht reinigen oder polieren: Das kann den Sammlerwert stark mindern.</p>
       <div className="finders">
         {SIDES.map((side) => (
           <label key={side} className="finder">

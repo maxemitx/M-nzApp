@@ -54,3 +54,4 @@ button:disabled { opacity: .5; cursor: default; }
 .bar span { display: block; height: .9rem; border-radius: 2px; background: var(--silver); }
 .bar.collector span { background: var(--brass); }
 @media (prefers-reduced-motion: no-preference) { .shutter:active { transform: translateX(-50%) scale(.94); } }
+.total { font: 700 1.6rem/1.2 var(--display); margin: 0; }

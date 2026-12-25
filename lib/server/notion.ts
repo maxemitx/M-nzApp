@@ -46,7 +46,7 @@ export async function syncCoin(coin: Coin) {
     Name: title(name), "App-ID": text(coin.id), Land: text(coin.country), Nominal: text(coin.denomination),
     "Währung": text(coin.currency), "Prägejahr": num(coin.year), "Prägestätte": text(coin.mint),
     "Münzzeichen": text(coin.mintMark), Material: text(coin.material), Feingehalt: num(coin.fineness),
-    "Gewicht g": num(coin.weightG), "Durchmesser mm": num(coin.diameterMm), Randschrift: text(coin.edge),
+    "Gewicht g": num(coin.weightG), Anzahl: num(coin.quantity), "Kaufpreis EUR": num(coin.purchaseEur), "Durchmesser mm": num(coin.diameterMm), Randschrift: text(coin.edge),
     Besonderheiten: text(coin.notes),
     Zustandsbeschreibung: text([coin.proof ? "Polierte Platte." : "", coin.grade ? `${gradeName(coin.grade)}.` : "", coin.conditionNotes].filter(Boolean).join(" ")),
     Katalogreferenz: text(coin.catalogRef), "Katalog-Link": { url: coin.catalogUrl }, Erkennung: { select: { name: coin.status } },

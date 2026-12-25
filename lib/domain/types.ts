@@ -50,6 +50,9 @@ export const coinSchema = attributesSchema.extend({
   catalogRef: text,
   catalogUrl: z.url({ protocol: /^https$/ }).nullable(),
   album: z.string().max(100),
+  quantity: z.number().int().min(1).max(10000).default(1),
+  /** Bezahlter Preis je Stück. */
+  purchaseEur: z.number().nonnegative().nullable().default(null),
   status: z.enum(["bestätigt", "Rückfrage offen", "manuell"]),
   imageHash: z.string().max(64).nullable(),
   values: z.array(valuationSchema).max(50),

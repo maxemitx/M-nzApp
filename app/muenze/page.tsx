@@ -5,7 +5,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useEffect, useState } from "react";
 import { Catalog } from "@/components/Catalog";
 import { CoinForm, fromForm, toForm, type FormState } from "@/components/CoinForm";
-import { Values } from "@/components/Values";
+import { eur, Values } from "@/components/Values";
 import { api } from "@/lib/client/api";
 import { allCoins, deleteCoin, getCoin, saveCoin } from "@/lib/client/store";
 import { suggestAlbum } from "@/lib/domain/albums";
@@ -78,7 +78,7 @@ function CoinView({ id }: { id: string }) {
   const open = validate(coin, coin.uncertain);
   const facts: [string, string | number | null][] = [
     ["Land", coin.country], ["Prägejahr", coin.year], ["Prägestätte", [coin.mint, coin.mintMark].filter(Boolean).join(", ")],
-    ["Material", coin.material], ["Epoche", epochs.length === 1 ? epochs[0]!.name : "offen"], ["Album", coin.album], ["Status", coin.status],
+    ["Material", coin.material], ["Anzahl", coin.quantity], ["Kaufpreis je Stück", coin.purchaseEur === null ? null : eur(coin.purchaseEur)], ["Epoche", epochs.length === 1 ? epochs[0]!.name : "offen"], ["Album", coin.album], ["Status", coin.status],
   ];
 
   return (

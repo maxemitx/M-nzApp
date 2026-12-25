@@ -5,12 +5,13 @@ import { epochCandidates } from "../../lib/domain/epochs";
 import { toCsv } from "../../lib/domain/export";
 import { mintFor } from "../../lib/domain/germany";
 import { meltValueEur, metalOf } from "../../lib/domain/melt";
+import { summarize } from "../../lib/domain/summary";
 import { parsePrice } from "../../lib/domain/number";
 import { emptyAttributes, type Coin } from "../../lib/domain/types";
 import { validate } from "../../lib/domain/validate";
 
 const fiveMark = { ...emptyAttributes, country: "Deutschland", denomination: "5", currency: "Deutsche Mark", year: 1970, mintMark: "G", material: "Silber" };
-const coin = (patch: Partial<Coin>): Coin => ({ ...fiveMark, uncertain: [], id: "a", createdAt: "", grade: null, proof: false, conditionNotes: "", catalogRef: "", catalogUrl: null, album: "x", status: "manuell", imageHash: null, values: [], ...patch });
+const coin = (patch: Partial<Coin>): Coin => ({ ...fiveMark, uncertain: [], quantity: 1, purchaseEur: null, id: "a", createdAt: "", grade: null, proof: false, conditionNotes: "", catalogRef: "", catalogUrl: null, album: "x", status: "manuell", imageHash: null, values: [], ...patch });
 const keys = (country: string, currency: string, year: number) => epochCandidates(country, currency, year).map((e) => e.key);
 
 test("Epochen: eindeutig, mehrdeutig und unbekannt", () => {
@@ -71,4 +72,11 @@ test("Preise in deutscher Schreibweise", () => {
   expect(parsePrice("1.250,50")).toBe(1250.5);
   expect(parsePrice("12,50")).toBe(12.5);
   expect(parsePrice("abc")).toBeNaN();
+});
+
+test("Übersicht zählt nur belegte Preise", () => {
+  const price = { id: "v", kind: "Händlerpreis" as const, fromEur: 10, toEur: 20, grade: null, source: "x", url: null, date: "2026-12-25" };
+  const s = summarize([coin({ quantity: 2, purchaseEur: 8, values: [price] }), coin({ id: "b" })]);
+  expect(s).toMatchObject({ pieces: 3, unpriced: 1, value: { from: 20, to: 40 }, paid: 16, gain: { from: 4, to: 24 }, compared: 2 });
+  expect(summarize([coin({})]).gain).toBeNull();
 });

@@ -18,7 +18,13 @@ async function run<T>(mode: IDBTransactionMode, work: (store: IDBObjectStore) =>
   });
 }
 
-export const allCoins = () => run<StoredCoin[]>("readonly", (s) => s.getAll());
-export const getCoin = (id: string) => run<StoredCoin | undefined>("readonly", (s) => s.get(id));
+/** Ältere Einträge kennen Anzahl und Kaufpreis noch nicht. */
+const upgrade = (c: StoredCoin): StoredCoin => ({ ...c, quantity: c.quantity ?? 1, purchaseEur: c.purchaseEur ?? null });
+
+export const allCoins = async () => (await run<StoredCoin[]>("readonly", (s) => s.getAll())).map(upgrade);
+export const getCoin = async (id: string) => {
+  const coin = await run<StoredCoin | undefined>("readonly", (s) => s.get(id));
+  return coin && upgrade(coin);
+};
 export const saveCoin = (coin: StoredCoin) => run("readwrite", (s) => s.put(coin));
 export const deleteCoin = (id: string) => run("readwrite", (s) => s.delete(id));

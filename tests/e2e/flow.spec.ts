@@ -77,3 +77,35 @@ test("Bearbeiten behält Preise, Album folgt der Korrektur, Eingaben bleiben", a
   await expect(page.getByText("Sammlerwert: 1.250,00")).toBeVisible();
   await expect(page.getByRole("definition").filter({ hasText: "Bundesrepublik" })).toHaveCount(2);
 });
+
+test("Kaufpreis und Anzahl erscheinen in der Übersicht", async ({ page }) => {
+  await page.goto("/erfassen");
+  await fill(page);
+  await page.getByLabel("Anzahl").fill("2");
+  await page.getByLabel("Kaufpreis je Stück (EUR)").fill("8");
+  await page.getByRole("button", { name: "Münze speichern" }).click();
+  await page.getByLabel("Preis von (EUR)").fill("10");
+  await page.getByLabel("Quelle").fill("Testhändler");
+  await page.getByRole("button", { name: "Preis hinzufügen" }).click();
+  await expect(page.getByText("Sammlerwert: 10,00")).toBeVisible();
+  await page.getByRole("link", { name: "Zur Sammlung" }).click();
+  const overview = page.getByRole("region", { name: "Übersicht" });
+  await expect(overview).toContainText("20,00");
+  await expect(overview).toContainText("2 Münzen. Bezahlt: 16,00");
+});
+
+test("Sammlungsdatei importieren, zweiter Import überschreibt nichts", async ({ page }) => {
+  const coin = {
+    id: "imp-1", createdAt: "2026-12-25T00:00:00.000Z", country: "Deutschland", denomination: "10", currency: "Pfennig", year: 1912,
+    mintMark: "G", mint: "Karlsruhe", material: "Kupfer-Nickel", fineness: null, weightG: null, diameterMm: null, edge: "", notes: "",
+    uncertain: [], grade: null, proof: false, conditionNotes: "", catalogRef: "", catalogUrl: null, album: "",
+    status: "bestätigt", imageHash: null, values: [], photos: { front: null, back: null },
+  };
+  const file = { name: "s.json", mimeType: "application/json", buffer: Buffer.from(JSON.stringify({ coins: [coin] })) };
+  await page.goto("/");
+  await page.getByLabel("Sammlungsdatei importieren").setInputFiles(file);
+  await expect(page.getByRole("status")).toContainText("1 Münzen importiert");
+  await expect(page.getByRole("region", { name: "Deutsches Kaiserreich" })).toBeVisible();
+  await page.getByLabel("Sammlungsdatei importieren").setInputFiles(file);
+  await expect(page.getByRole("status")).toContainText("1 waren schon vorhanden");
+});
